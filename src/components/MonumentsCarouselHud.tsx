@@ -23,7 +23,7 @@ export default function MonumentsCarouselHud({
   const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const codeRef = useRef<HTMLSpanElement>(null);
-  const dragStartX = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const slide = MONUMENT_SLIDES[activeIndex] ?? MONUMENT_SLIDES[0];
 
@@ -67,13 +67,15 @@ export default function MonumentsCarouselHud({
     };
     const onPointerDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement)?.closest("button, a, aside")) return;
-      dragStartX.current = e.clientX;
+      dragStartRef.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerUp = (e: PointerEvent) => {
-      if (dragStartX.current === null) return;
-      const dx = e.clientX - dragStartX.current;
-      dragStartX.current = null;
-      if (Math.abs(dx) > 65) {
+      if (!dragStartRef.current) return;
+      const dx = e.clientX - dragStartRef.current.x;
+      const dy = e.clientY - dragStartRef.current.y;
+      dragStartRef.current = null;
+      // Only switch horizontal slides when gesture is clearly horizontal (won't fight vertical swipe)
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
         if (dx < 0) onNext();
         else onPrev();
       }
@@ -95,20 +97,20 @@ export default function MonumentsCarouselHud({
       style={{ opacity: 0, visibility: "hidden" }}
       className="pointer-events-none absolute inset-0 z-40"
     >
-      {/* Left slender museum arrow */}
+      {/* Left slender museum arrow (minimum 48x48px touch hit area) */}
       <button
         type="button"
         onClick={onPrev}
         onMouseEnter={() => museumAudio.playHoverTick()}
         aria-label="Previous monument"
-        className="pointer-events-auto group absolute left-[7.6%] top-1/2 -translate-y-1/2 cursor-pointer p-4 transition-transform duration-500 hover:-translate-x-1.5"
+        className="touch-target pointer-events-auto group absolute left-[7.6%] top-1/2 flex min-h-[48px] min-w-[48px] -translate-y-1/2 cursor-pointer items-center justify-center p-4 transition-transform duration-500 hover:-translate-x-1.5 active:scale-95 max-md:left-[1.5vw] max-md:p-2"
       >
         <svg
           width="66"
           height="24"
           viewBox="0 0 66 24"
           fill="none"
-          className="opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+          className="h-auto w-[66px] opacity-85 transition-opacity duration-300 group-hover:opacity-100 max-md:w-[36px]"
         >
           <path
             d="M 64 12 L 4 12"
@@ -131,20 +133,20 @@ export default function MonumentsCarouselHud({
         </svg>
       </button>
 
-      {/* Right slender museum arrow */}
+      {/* Right slender museum arrow (minimum 48x48px touch hit area) */}
       <button
         type="button"
         onClick={onNext}
         onMouseEnter={() => museumAudio.playHoverTick()}
         aria-label="Next monument"
-        className="pointer-events-auto group absolute right-[7.6%] top-1/2 -translate-y-1/2 cursor-pointer p-4 transition-transform duration-500 hover:translate-x-1.5"
+        className="touch-target pointer-events-auto group absolute right-[7.6%] top-1/2 flex min-h-[48px] min-w-[48px] -translate-y-1/2 cursor-pointer items-center justify-center p-4 transition-transform duration-500 hover:translate-x-1.5 active:scale-95 max-md:right-[1.5vw] max-md:p-2"
       >
         <svg
           width="66"
           height="24"
           viewBox="0 0 66 24"
           fill="none"
-          className="opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+          className="h-auto w-[66px] opacity-85 transition-opacity duration-300 group-hover:opacity-100 max-md:w-[36px]"
         >
           <path
             d="M 2 12 L 62 12"
@@ -168,33 +170,39 @@ export default function MonumentsCarouselHud({
       </button>
 
       {/* Bottom Monument Title, Slide Number, and Selector Bar */}
-      <div className="absolute inset-x-0 bottom-[5.2%] flex flex-col items-center px-[4.2%]">
-        <div className="overflow-hidden pb-1">
+      <div className="absolute inset-x-0 bottom-[5.2%] flex flex-col items-center px-[4.2%] max-md:bottom-[max(2.4dvh,14px)] max-md:px-4">
+        <div className="overflow-hidden pb-1 text-center">
           <h2
             ref={titleRef}
-            className="hud-text-shadow text-[clamp(1.45rem,2.3vw,2.35rem)] italic tracking-[0.015em] text-[#f5ebd8]/96"
+            className="hud-text-shadow text-[clamp(1.35rem,2.3vw,2.35rem)] italic tracking-[0.015em] text-[#f5ebd8]/96"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             {slide.title}
           </h2>
         </div>
 
-        <div className="mt-4 flex w-full items-center justify-between">
+        <div className="mt-4 flex w-full items-center justify-between max-md:mt-2 max-md:flex-col max-md:gap-1.5">
           {/* Bottom-Left Slide Index (01 / 03) */}
-          <div className="w-[100px] overflow-hidden">
+          <div className="w-[100px] overflow-hidden max-md:flex max-md:w-auto max-md:items-center max-md:gap-3">
             <span
               ref={codeRef}
-              className="hud-text-shadow inline-block text-[clamp(0.95rem,1.2vw,1.2rem)] italic tracking-[0.06em] text-[#e7d9bf]/88"
+              className="hud-text-shadow inline-block text-[clamp(0.9rem,1.2vw,1.2rem)] italic tracking-[0.06em] text-[#e7d9bf]/88"
               style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
             >
               {slide.code}
+            </span>
+            <span
+              className="hidden text-[0.85rem] italic text-[#d5c3a3]/65 max-md:inline"
+              style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
+            >
+              · {slide.era}
             </span>
           </div>
 
           {/* Bottom-Center Monument Selector ([ GIZA ]   PERSEPOLIS   ROME) */}
           <nav
             aria-label="Sand monuments selector"
-            className="pointer-events-auto flex items-center gap-[clamp(1.2rem,3.4vw,3.4rem)]"
+            className="pointer-events-auto flex flex-wrap items-center justify-center gap-[clamp(0.65rem,3.4vw,3.4rem)] max-md:gap-1"
           >
             {MONUMENT_SLIDES.map((item) => {
               const isActive = item.index === activeIndex;
@@ -204,21 +212,21 @@ export default function MonumentsCarouselHud({
                   type="button"
                   onMouseEnter={() => museumAudio.playHoverTick()}
                   onClick={() => onSelect(item.index)}
-                  className={`hud-text-shadow cursor-pointer text-[clamp(0.76rem,0.98vw,0.98rem)] uppercase tracking-[0.26em] transition-all duration-400 ${
+                  className={`touch-target hud-text-shadow inline-flex cursor-pointer items-center justify-center text-[clamp(0.75rem,0.98vw,0.98rem)] uppercase tracking-[0.26em] transition-all duration-400 active:scale-95 max-md:min-h-[44px] max-md:px-2.5 max-md:tracking-[0.14em] ${
                     isActive
                       ? "text-[#faf0dc]"
-                      : "text-[#cdbca0]/62 hover:text-[#efe2ca]"
+                      : "text-[#cdbca0]/68 hover:text-[#efe2ca]"
                   }`}
                   style={{ fontFamily: "var(--font-oswald), sans-serif" }}
                 >
-                  {isActive ? `[  ${item.selector}  ]` : item.selector}
+                  {isActive ? `[ ${item.selector} ]` : item.selector}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right spacer to keep selector mathematically centered */}
-          <div className="w-[100px] text-right max-sm:hidden">
+          {/* Right spacer to keep selector mathematically centered on desktop */}
+          <div className="w-[100px] text-right max-md:hidden">
             <span
               className="text-[0.82rem] italic text-[#d5c3a3]/55"
               style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}

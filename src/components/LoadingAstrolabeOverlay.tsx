@@ -58,10 +58,10 @@ export default function LoadingAstrolabeOverlay({
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none fixed inset-0 z-[70] flex flex-col items-center justify-center"
+      className="pointer-events-none fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden px-4"
     >
       {/* Subtle engraved bronze & gold astronomical instrument rings synced over WebGL sand astrolabe */}
-      <div className="relative flex h-[min(74vw,490px)] w-[min(74vw,490px)] items-center justify-center">
+      <div className="relative flex h-[min(76vw,60dvh,490px)] w-[min(76vw,60dvh,490px)] items-center justify-center">
         <svg
           viewBox="0 0 520 520"
           className="h-full w-full overflow-visible opacity-85"

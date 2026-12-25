@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Oswald, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 
@@ -30,6 +30,14 @@ export const metadata: Metadata = {
     "Echoes beyond the frame. Wander through the cities of the past.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -40,7 +48,7 @@ export default function RootLayout({
       lang="en"
       className={`${oswald.variable} ${pinyonScript.variable} ${cormorant.variable}`}
     >
-      <body className="overflow-hidden bg-[#140d0a] text-[#efe6d6] antialiased selection:bg-[#b89762]/40 selection:text-[#f8f1e3]">
+      <body className="overflow-x-hidden overflow-y-hidden bg-[#090604] text-[#efe6d6] antialiased selection:bg-[#b89762]/40 selection:text-[#f8f1e3]">
         {children}
       </body>
     </html>

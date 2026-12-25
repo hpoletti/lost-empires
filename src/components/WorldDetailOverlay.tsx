@@ -79,7 +79,7 @@ export default function WorldDetailOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={`${data.name} — ${data.subtitle}`}
-      className="absolute inset-0 z-[55] flex flex-col justify-between overflow-y-auto bg-[#120c07]/84 px-[4.8vw] py-[5.2vh] backdrop-blur-md"
+      className="mobile-modal-scroll absolute inset-0 z-[55] flex flex-col justify-between overflow-x-hidden overflow-y-auto bg-[#120c07]/84 px-[4.8vw] py-[5.2dvh] backdrop-blur-md max-md:px-4 max-md:py-4"
       style={{
         backgroundImage:
           world === "egypt"
@@ -87,13 +87,13 @@ export default function WorldDetailOverlay({
             : "radial-gradient(ellipse 68% 64% at 74% 24%, rgba(164, 148, 86, 0.22) 0%, rgba(32, 28, 17, 0.68) 54%, rgba(12, 10, 6, 0.94) 100%)",
       }}
     >
-      {/* Top Bar: Return Button + Coordinates */}
-      <div className="flex items-center justify-between pt-8">
+      {/* Top Bar: Return Button (>=44px touch target) + Coordinates */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-8 max-md:pt-12">
         <button
           type="button"
           onClick={onClose}
           onMouseEnter={() => museumAudio.playHoverTick()}
-          className="detail-reveal group inline-flex cursor-pointer items-center gap-3 text-[1.1rem] italic text-[#f2e6d1]/90 transition-colors hover:text-[#fff9ec]"
+          className="detail-reveal touch-target group inline-flex min-h-[44px] cursor-pointer items-center gap-3 pr-3 text-[1.1rem] italic text-[#f2e6d1]/92 transition-colors hover:text-[#fff9ec] active:scale-[0.98]"
           style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
         >
           <span className="inline-block transition-transform duration-400 group-hover:-translate-x-1.5">
@@ -101,7 +101,7 @@ export default function WorldDetailOverlay({
           </span>
           <span className="relative pb-0.5">
             Return to gallery
-            <span className="absolute bottom-0 left-0 h-[1px] w-full origin-left scale-x-75 bg-[#e2c693]/65 transition-transform duration-400 group-hover:scale-x-100" />
+            <span className="absolute bottom-0 left-0 h-[1px] w-full origin-left scale-x-75 bg-[#e2c693]/65 transition-transform duration-400 group-hover:scale-x-100 max-md:scale-x-100" />
           </span>
         </button>
 
@@ -113,10 +113,10 @@ export default function WorldDetailOverlay({
         </p>
       </div>
 
-      {/* Main Split Exhibition Layout: Left Sand-Brushed Historical Plates + Right Editorial Narrative */}
-      <div className="my-auto grid grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12">
+      {/* Main Split Exhibition Layout: Single vertical column on mobile, 2 columns on desktop */}
+      <div className="my-auto grid grid-cols-1 items-center gap-10 py-6 max-md:gap-6 max-md:py-4 lg:grid-cols-12">
         {/* Left Visual Plates with organic brushed-sand edge blending */}
-        <div className="relative flex flex-col gap-5 lg:col-span-6">
+        <div className="relative flex flex-col gap-5 max-md:gap-3 lg:col-span-6">
           <div
             className="detail-plate relative aspect-[16/10] w-full overflow-hidden rounded-[12px]"
             style={{
@@ -130,7 +130,7 @@ export default function WorldDetailOverlay({
             <img
               src={data.primaryImage}
               alt={`${data.name} — ${data.subtitle}`}
-              className="h-full w-full object-cover"
+              className="h-full w-full max-w-full object-cover"
               style={{ filter: "contrast(0.98) saturate(0.88) sepia(0.1)" }}
             />
             <div
@@ -143,9 +143,9 @@ export default function WorldDetailOverlay({
             />
           </div>
 
-          <div className="grid grid-cols-5 items-center gap-4 max-sm:hidden">
+          <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-5 sm:gap-4">
             <div
-              className="detail-plate relative col-span-3 aspect-[16/9] overflow-hidden rounded-[8px]"
+              className="detail-plate relative aspect-[16/9] overflow-hidden rounded-[8px] sm:col-span-3"
               style={{
                 WebkitMaskImage:
                   "radial-gradient(ellipse 95% 92% at 50% 50%, #000 65%, transparent 100%)",
@@ -156,12 +156,12 @@ export default function WorldDetailOverlay({
               <img
                 src={data.secondaryImage}
                 alt={data.secondaryCaption}
-                className="h-full w-full object-cover"
+                className="h-full w-full max-w-full object-cover"
                 style={{ filter: "contrast(0.95) saturate(0.82) sepia(0.14)" }}
               />
             </div>
             <p
-              className="detail-reveal col-span-2 text-sm italic leading-relaxed text-[#d9c8ab]/78"
+              className="detail-reveal text-sm italic leading-relaxed text-[#d9c8ab]/78 sm:col-span-2"
               style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
             >
               {data.secondaryCaption}
@@ -172,30 +172,30 @@ export default function WorldDetailOverlay({
         {/* Right Historical Narrative & Measurements */}
         <div className="flex flex-col lg:col-span-6 lg:pl-6">
           <p
-            className="detail-reveal text-[0.75rem] uppercase tracking-[0.28em] text-[#d5b57e]/85"
+            className="detail-reveal text-[0.75rem] uppercase tracking-[0.24em] text-[#d5b57e]/85"
             style={{ fontFamily: "var(--font-oswald), sans-serif" }}
           >
             {data.indexLabel} · {data.era}
           </p>
 
           <h2
-            className="detail-reveal mt-2 text-[clamp(2.4rem,4.6vw,4.2rem)] font-light uppercase leading-[0.95] tracking-[0.14em] text-[#f5ecd9]"
+            className="detail-reveal mt-2 text-[clamp(2rem,4.6vw,4.2rem)] font-light uppercase leading-[0.95] tracking-[0.14em] text-[#f5ecd9]"
             style={{ fontFamily: "var(--font-oswald), sans-serif" }}
           >
             {data.name}
           </h2>
 
           <p
-            className="detail-reveal mt-1.5 text-[clamp(1.25rem,1.8vw,1.7rem)] italic text-[#e5d2b0]/90"
+            className="detail-reveal mt-1.5 text-[clamp(1.18rem,1.8vw,1.7rem)] italic text-[#e5d2b0]/90"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             {data.subtitle}
           </p>
 
-          <div className="detail-rule my-5 h-[1px] w-full bg-gradient-to-r from-[#d8b77c]/55 via-[#d8b77c]/20 to-transparent" />
+          <div className="detail-rule my-5 h-[1px] w-full bg-gradient-to-r from-[#d8b77c]/55 via-[#d8b77c]/20 to-transparent max-md:my-4" />
 
           <blockquote
-            className="detail-reveal text-[clamp(1.08rem,1.35vw,1.3rem)] italic leading-relaxed text-[#f2e6cf]/92"
+            className="detail-reveal text-[clamp(1.05rem,1.35vw,1.3rem)] italic leading-relaxed text-[#f2e6cf]/92"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             “{data.leadQuote}”
@@ -205,7 +205,7 @@ export default function WorldDetailOverlay({
             {data.summary.map((para, idx) => (
               <p
                 key={idx}
-                className="detail-reveal text-[clamp(0.96rem,1.08vw,1.08rem)] leading-[1.68] text-[#ddd0b8]/80"
+                className="detail-reveal text-[clamp(1rem,1.08vw,1.08rem)] leading-[1.68] text-[#ddd0b8]/82"
                 style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
               >
                 {para}
@@ -213,12 +213,12 @@ export default function WorldDetailOverlay({
             ))}
           </div>
 
-          {/* Curated archaeological specs */}
-          <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#d8b77c]/20 pt-5">
+          {/* Curated archaeological specs: 1 col on tiny 320px screens, 2 cols from 380px+ */}
+          <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-[#d8b77c]/20 pt-5 min-[380px]:grid-cols-2">
             {data.artifacts.map((art) => (
               <div key={art.label} className="detail-reveal">
                 <p
-                  className="text-[0.68rem] uppercase tracking-[0.22em] text-[#c8a872]/75"
+                  className="text-[0.72rem] uppercase tracking-[0.22em] text-[#c8a872]/75"
                   style={{ fontFamily: "var(--font-oswald), sans-serif" }}
                 >
                   {art.label}
@@ -236,12 +236,12 @@ export default function WorldDetailOverlay({
       </div>
 
       {/* Bottom subtle hint */}
-      <div className="flex items-center justify-between text-xs italic text-[#cbb899]/55">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 pt-4 text-xs italic text-[#cbb899]/55">
         <span style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
           EPOCH Digital Museum Archive
         </span>
         <span style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
-          Press Esc or Return to continue journey
+          Tap Return or press Esc to continue
         </span>
       </div>
     </div>

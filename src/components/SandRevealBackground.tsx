@@ -682,13 +682,13 @@ export default function SandRevealBackground({
     let lastMoveMs = -10000;
     let brushActive = 0;
 
-    const onPointerMove = (e: PointerEvent) => {
+    const updateBrushFromClient = (clientX: number, clientY: number) => {
       const st = stageRef.current;
       if ((st !== "egypt" && st !== "persia") || disabledRef.current) return;
       const rect = container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      const u = (e.clientX - rect.left) / rect.width;
-      const v = 1.0 - (e.clientY - rect.top) / rect.height;
+      const u = (clientX - rect.left) / rect.width;
+      const v = 1.0 - (clientY - rect.top) / rect.height;
       if (u < 0 || u > 1 || v < 0 || v > 1) return;
 
       lastMoveMs = performance.now();
@@ -700,13 +700,24 @@ export default function SandRevealBackground({
       rawUv.set(u, v);
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      updateBrushFromClient(e.clientX, e.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) updateBrushFromClient(t.clientX, t.clientY);
+    };
+
     const onPointerLeave = () => {
       hasPointer = false;
       lastMoveMs = -10000;
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("touchend", onPointerLeave, { passive: true });
 
     const onResize = () => {
       width = container.clientWidth || window.innerWidth;
@@ -914,7 +925,9 @@ export default function SandRevealBackground({
       disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("touchend", onPointerLeave);
       window.removeEventListener("resize", onResize);
 
       maskA.dispose();

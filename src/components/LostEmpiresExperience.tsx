@@ -91,7 +91,7 @@ export default function LostEmpiresExperience() {
   const glowRef = useRef<HTMLDivElement>(null);
 
   const transitionLockRef = useRef<boolean>(false);
-  const touchStartYRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const stageRef = useRef<ExperienceStage>(stage);
   const detailRef = useRef<WorldId | null>(activeDetailWorld);
   const menuRef = useRef<boolean>(menuOpen);
@@ -275,9 +275,14 @@ export default function LostEmpiresExperience() {
 
     // Animate persistent 95% x 95% rounded gallery container smoothly on Hero <-> Gallery!
     if (stageFrameRef.current) {
+      const isCompactMobile = window.innerWidth <= 768;
       gsap.to(stageFrameRef.current, {
-        inset: isGalleryFrame ? "2.5vh 2.5vw" : "0vh 0vw",
-        borderRadius: isGalleryFrame ? "22px" : "0px",
+        inset: isGalleryFrame
+          ? isCompactMobile
+            ? "1.4dvh 2.5vw"
+            : "2.5vh 2.5vw"
+          : "0dvh 0vw",
+        borderRadius: isGalleryFrame ? (isCompactMobile ? "16px" : "22px") : "0px",
         duration: 1.25,
         ease: "power3.inOut",
       });
@@ -447,16 +452,21 @@ export default function LostEmpiresExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (detailRef.current !== null) return;
-      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+      if (detailRef.current !== null || menuRef.current) return;
+      const t = e.touches[0];
+      if (!t) return;
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (touchStartYRef.current === null || detailRef.current !== null) return;
-      const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-      const dy = touchStartYRef.current - endY;
-      touchStartYRef.current = null;
-      if (Math.abs(dy) > 54) {
+      if (!touchStartRef.current || detailRef.current !== null || menuRef.current) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = touchStartRef.current.x - t.clientX;
+      const dy = touchStartRef.current.y - t.clientY;
+      touchStartRef.current = null;
+      // Trigger vertical chapter transition only when gesture is predominantly vertical
+      if (Math.abs(dy) > 54 && Math.abs(dy) > Math.abs(dx) * 1.2) {
         stepStage(dy > 0 ? 1 : -1);
       }
     };
@@ -520,7 +530,7 @@ export default function LostEmpiresExperience() {
   return (
     <div
       ref={rootRef}
-      className={`relative h-screen w-screen overflow-hidden bg-[#090604] ${
+      className={`relative h-[100dvh] w-full overflow-x-hidden overflow-y-hidden bg-[#090604] ${
         hoveredCrystal ? "cursor-pointer" : ""
       }`}
     >
@@ -576,13 +586,13 @@ export default function LostEmpiresExperience() {
           {/* Centerpiece Ornate Framed Mesopotamian Ruins + LOST EMPIRES Title */}
           <div
             ref={centerRef}
-            className="absolute left-1/2 top-[4.2%] z-10 h-[70.8vh] w-[54.8vw] min-w-[320px] max-w-[1060px] -translate-x-1/2 will-change-transform max-md:top-[12%] max-md:h-[58vh] max-md:w-[88vw]"
+            className="hero-center-frame absolute left-1/2 top-[4.2%] z-10 h-[70.8vh] w-[54.8vw] min-w-[320px] max-w-[1060px] -translate-x-1/2 will-change-transform"
             style={{ transformStyle: "preserve-3d" }}
           >
             <MuseumFrame
               src="/assets/painting-center.jpg"
               alt="Ancient Mesopotamian ruins with winged bull guardian statue and distant columns"
-              frameThickness="clamp(28px, 3.3vw, 56px)"
+              frameThickness="clamp(16px, 3.3vw, 56px)"
               className="h-full w-full"
               lightWash="strong"
               objectPosition="center 46%"
@@ -590,10 +600,10 @@ export default function LostEmpiresExperience() {
             >
               <div
                 ref={titleRef}
-                className="pointer-events-none absolute inset-x-0 top-[6.8%] z-20 flex flex-col items-center text-center"
+                className="pointer-events-none absolute inset-x-0 top-[6.8%] z-20 flex flex-col items-center px-2 text-center"
               >
                 <p
-                  className="title-text-shadow font-script text-[clamp(1.2rem,2.45vw,2.65rem)] leading-none tracking-[0.02em] text-[#efe5d2]/95"
+                  className="title-text-shadow font-script text-[clamp(1.05rem,2.45vw,2.65rem)] leading-none tracking-[0.02em] text-[#efe5d2]/95"
                   style={{ fontFamily: "var(--font-script), cursive" }}
                 >
                   Echoes beyond the frame
@@ -603,7 +613,7 @@ export default function LostEmpiresExperience() {
                   style={{
                     fontFamily: "var(--font-oswald), sans-serif",
                     lineHeight: 0.87,
-                    fontSize: "clamp(3.15rem, 8.95vw, 9.6rem)",
+                    fontSize: "clamp(2.55rem, 8.95vw, 9.6rem)",
                   }}
                 >
                   <span>LOST</span>
@@ -788,10 +798,10 @@ export default function LostEmpiresExperience() {
         />
 
         {/* ================================================================ */}
-        {/* PERSISTENT GLOBAL HEADER (EPOCH · Sound · Menu)                  */}
+        {/* PERSISTENT GLOBAL HEADER (EPOCH · Sound · Menu / Mobile Toggle)  */}
         {/* ================================================================ */}
         {stage !== "loading" && (
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-start justify-between px-[4vw] pt-[3.8vh]">
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center justify-between px-[4vw] pt-[3.4vh] max-md:px-4 max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
             <button
               type="button"
               onClick={() => {
@@ -801,13 +811,13 @@ export default function LostEmpiresExperience() {
               onMouseEnter={() => museumAudio.playHoverTick()}
               onMouseMove={handleMagneticMove}
               onMouseLeave={handleMagneticLeave}
-              className="hud-text-shadow pointer-events-auto cursor-pointer text-[clamp(0.95rem,1.42vw,1.45rem)] font-light uppercase tracking-[0.26em] text-[#f0e7d6]/95 transition-opacity duration-400 hover:opacity-75"
+              className="touch-target hud-text-shadow pointer-events-auto inline-flex cursor-pointer items-center text-[clamp(1rem,1.42vw,1.45rem)] font-light uppercase tracking-[0.26em] text-[#f0e7d6]/95 transition-opacity duration-400 hover:opacity-75 active:opacity-75"
               style={{ fontFamily: "var(--font-oswald), sans-serif" }}
             >
               EPOCH
             </button>
 
-            <div className="pointer-events-auto flex items-center gap-6">
+            <div className="pointer-events-auto flex items-center gap-6 max-md:gap-2">
               <button
                 type="button"
                 data-sound-toggle="true"
@@ -815,7 +825,7 @@ export default function LostEmpiresExperience() {
                 onMouseEnter={() => museumAudio.playHoverTick()}
                 aria-pressed={soundEnabled}
                 aria-label={soundEnabled ? "Mute museum soundscape" : "Enable museum soundscape"}
-                className="hud-text-shadow group flex cursor-pointer items-center gap-2 text-[clamp(0.88rem,1.08vw,1.08rem)] italic tracking-[0.02em] text-[#ebe0cc]/82 transition-colors hover:text-[#fff6e5]"
+                className="touch-target hud-text-shadow group inline-flex cursor-pointer items-center justify-center gap-2 text-[clamp(0.92rem,1.08vw,1.08rem)] italic tracking-[0.02em] text-[#ebe0cc]/86 transition-colors hover:text-[#fff6e5] active:scale-95 max-md:px-2"
                 style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
               >
                 <span className="inline-flex h-3 items-end gap-[2px]" aria-hidden="true">
@@ -848,10 +858,17 @@ export default function LostEmpiresExperience() {
                 onMouseEnter={() => museumAudio.playHoverTick()}
                 onMouseMove={handleMagneticMove}
                 onMouseLeave={handleMagneticLeave}
-                className="hud-text-shadow cursor-pointer text-[clamp(1.05rem,1.4vw,1.42rem)] italic tracking-[0.02em] text-[#f2eadb]/95 transition-opacity duration-400 hover:opacity-75"
+                aria-expanded={menuOpen}
+                aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+                className="touch-target hud-text-shadow inline-flex cursor-pointer items-center justify-center gap-2 text-[clamp(1.05rem,1.4vw,1.42rem)] italic tracking-[0.02em] text-[#f2eadb]/95 transition-opacity duration-400 hover:opacity-75 active:scale-95 max-md:rounded-full max-md:border max-md:border-[#e6d0a6]/25 max-md:bg-[#140d09]/55 max-md:px-3.5 max-md:backdrop-blur-sm"
                 style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
               >
-                {menuOpen ? "Close" : "Menu"}
+                <span className="hidden flex-col gap-[3.5px] max-md:inline-flex" aria-hidden="true">
+                  <span className={`block h-[1.2px] w-3.5 bg-[#f2eadb] transition-transform duration-300 ${menuOpen ? "translate-y-[4.7px] rotate-45" : ""}`} />
+                  <span className={`block h-[1.2px] w-3.5 bg-[#f2eadb] transition-opacity duration-300 ${menuOpen ? "opacity-0" : ""}`} />
+                  <span className={`block h-[1.2px] w-3.5 bg-[#f2eadb] transition-transform duration-300 ${menuOpen ? "-translate-y-[4.7px] -rotate-45" : ""}`} />
+                </span>
+                <span>{menuOpen ? "Close" : "Menu"}</span>
               </button>
             </div>
           </header>
@@ -863,16 +880,16 @@ export default function LostEmpiresExperience() {
         <footer
           ref={heroFooterRef}
           style={{ opacity: 0 }}
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between px-[5.4vw] pb-[6.2vh] ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between px-[5.4vw] pb-[6.2vh] max-md:flex-col max-md:items-center max-md:gap-2.5 max-md:px-4 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:text-center ${
             stage === "hero" ? "" : "pointer-events-none"
           }`}
         >
           <p
-            className="hud-text-shadow max-w-[260px] text-[clamp(1rem,1.52vw,1.55rem)] italic leading-[1.24] text-[#f0e6d5]/92"
+            className="hud-text-shadow max-w-[260px] text-[clamp(0.98rem,1.52vw,1.55rem)] italic leading-[1.24] text-[#f0e6d5]/92 max-md:max-w-[90vw]"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             Wander through the
-            <br />
+            <br className="max-md:hidden" />{" "}
             cities of the past.
           </p>
 
@@ -886,7 +903,7 @@ export default function LostEmpiresExperience() {
             onMouseEnter={() => museumAudio.playHoverTick()}
             onMouseMove={handleMagneticMove}
             onMouseLeave={handleMagneticLeave}
-            className={`hud-text-shadow group relative mb-[0.3vh] cursor-pointer text-[clamp(1.15rem,1.72vw,1.72rem)] italic tracking-[0.015em] text-[#f3ead9]/95 transition-colors duration-500 hover:text-[#fff6e5] ${
+            className={`touch-target hud-text-shadow group relative mb-[0.3vh] inline-flex cursor-pointer items-center justify-center text-[clamp(1.15rem,1.72vw,1.72rem)] italic tracking-[0.015em] text-[#f3ead9]/95 transition-colors duration-500 hover:text-[#fff6e5] active:scale-[0.97] max-md:mb-0 max-md:rounded-full max-md:border max-md:border-[#e6d0a6]/35 max-md:bg-[#160f0a]/60 max-md:px-6 max-md:backdrop-blur-sm ${
               stage === "hero" ? "pointer-events-auto" : "pointer-events-none"
             }`}
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
@@ -894,11 +911,11 @@ export default function LostEmpiresExperience() {
             <span>Enter gallery</span>
             <span
               aria-hidden="true"
-              className="absolute -bottom-[0.42rem] left-1/2 h-[1px] w-[124%] -translate-x-1/2 bg-[#e8d9bd]/80 transition-all duration-500 group-hover:w-[138%] group-hover:bg-[#f5e7cb]"
+              className="absolute -bottom-[0.42rem] left-1/2 h-[1px] w-[124%] -translate-x-1/2 bg-[#e8d9bd]/80 transition-all duration-500 group-hover:w-[138%] group-hover:bg-[#f5e7cb] max-md:hidden"
             />
           </button>
 
-          <div className="flex items-center gap-[1.1vw] max-sm:hidden">
+          <div className="flex items-center gap-[1.1vw] max-md:hidden">
             <span
               className="hud-text-shadow text-[clamp(0.92rem,1.22vw,1.22rem)] italic tracking-[0.02em] text-[#efe5d3]/92"
               style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
@@ -938,7 +955,7 @@ export default function LostEmpiresExperience() {
         <div
           ref={gatewayPromptRef}
           style={{ opacity: 0, visibility: "hidden" }}
-          className="pointer-events-none absolute inset-x-0 bottom-[6.2%] z-40 flex items-center justify-center gap-4"
+          className="pointer-events-none absolute inset-x-0 bottom-[6.2%] z-40 flex items-center justify-center gap-4 px-4 max-md:bottom-[max(4dvh,22px)]"
         >
           <button
             type="button"
@@ -947,14 +964,14 @@ export default function LostEmpiresExperience() {
               goToStage("monuments");
             }}
             onMouseEnter={() => museumAudio.playHoverTick()}
-            className="hud-text-shadow pointer-events-auto cursor-pointer text-[clamp(1.05rem,1.38vw,1.38rem)] italic tracking-[0.02em] text-[#f3ead9]/92 transition-opacity hover:opacity-75"
+            className="touch-target hud-text-shadow pointer-events-auto inline-flex cursor-pointer items-center justify-center text-[clamp(1.05rem,1.38vw,1.38rem)] italic tracking-[0.02em] text-[#f3ead9]/92 transition-opacity hover:opacity-75 active:scale-[0.97] max-md:rounded-full max-md:border max-md:border-[#e6d0a6]/35 max-md:bg-[#160f0a]/60 max-md:px-6 max-md:backdrop-blur-sm"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             Scroll through the gateway
           </button>
           <span
             aria-hidden="true"
-            className="h-[clamp(26px,4.2vh,42px)] w-[1px] bg-[#e9dcc4]/75"
+            className="h-[clamp(26px,4.2vh,42px)] w-[1px] bg-[#e9dcc4]/75 max-md:hidden"
           />
         </div>
 
@@ -1013,20 +1030,54 @@ export default function LostEmpiresExperience() {
         )}
 
         {/* ================================================================ */}
-        {/* MINIMAL MUSEUM COLLECTION MENU DRAWER                            */}
+        {/* MOBILE TOUCH CHAPTER STEPPER (44x44px, ONLY <= 768px IN GALLERY) */}
+        {/* ================================================================ */}
+        {isGalleryFrame && activeDetailWorld === null && !menuOpen && (
+          <div
+            aria-label="Chapter navigation"
+            className="pointer-events-auto absolute right-3 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 max-md:flex"
+          >
+            <button
+              type="button"
+              aria-label="Previous chapter"
+              onClick={() => {
+                museumAudio.playClick();
+                stepStage(-1);
+              }}
+              className="touch-target flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#e6d0a6]/25 bg-[#150e0a]/60 text-sm text-[#f3e7d1]/90 backdrop-blur-sm active:scale-95 active:bg-[#23170f]/80"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label="Next chapter"
+              disabled={stage === "monuments"}
+              onClick={() => {
+                museumAudio.playClick();
+                stepStage(1);
+              }}
+              className="touch-target flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#e6d0a6]/25 bg-[#150e0a]/60 text-sm text-[#f3e7d1]/90 backdrop-blur-sm active:scale-95 active:bg-[#23170f]/80 disabled:pointer-events-none disabled:opacity-25"
+            >
+              ↓
+            </button>
+          </div>
+        )}
+
+        {/* ================================================================ */}
+        {/* MINIMAL MUSEUM COLLECTION MENU DRAWER (max 95vw + internal scroll)*/}
         {/* ================================================================ */}
         {menuOpen && (
           <aside
-            className="absolute right-[4vw] top-[10.5vh] z-[60] w-[min(330px,84vw)] rounded-[10px] border border-[#c7a66f]/25 bg-[#150e0a]/90 p-6 backdrop-blur-md"
+            className="mobile-modal-scroll absolute right-[4vw] top-[10.5vh] z-[60] max-h-[78dvh] w-[min(330px,92vw)] max-w-[95vw] overflow-y-auto rounded-[12px] border border-[#c7a66f]/25 bg-[#150e0a]/92 p-6 backdrop-blur-md max-md:right-1/2 max-md:top-[max(4.4rem,10dvh)] max-md:translate-x-1/2 max-md:p-4"
             style={{ boxShadow: "0 24px 64px rgba(0, 0, 0, 0.78)" }}
           >
             <p
-              className="mb-4 text-[11px] uppercase tracking-[0.26em] text-[#c7a875]/82"
+              className="mb-3 text-[11px] uppercase tracking-[0.26em] text-[#c7a875]/82"
               style={{ fontFamily: "var(--font-oswald), sans-serif" }}
             >
               Exhibition Chapters
             </p>
-            <ul className="space-y-2.5">
+            <ul className="space-y-1.5">
               {CHAPTER_NAV.map((item) => {
                 const isCurrent = stage === item.stage;
                 return (
@@ -1038,7 +1089,7 @@ export default function LostEmpiresExperience() {
                         museumAudio.playClick();
                         goToStage(item.stage);
                       }}
-                      className={`group flex w-full cursor-pointer items-baseline justify-between border-b pb-2.5 text-left transition-colors ${
+                      className={`touch-target group flex min-h-[48px] w-full cursor-pointer items-center justify-between border-b py-2 text-left transition-colors active:opacity-80 ${
                         isCurrent
                           ? "border-[#e4c68e]/55"
                           : "border-[#d4b783]/12 hover:border-[#d4b783]/45"

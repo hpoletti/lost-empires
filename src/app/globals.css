@@ -14,11 +14,38 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overflow-x: hidden;
   background-color: #090604;
   color: #efe6d6;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Responsive media safety: never overflow container horizontally */
+img,
+canvas,
+svg,
+video {
+  max-width: 100%;
+}
+
+/* Touch-friendly defaults: remove 300ms tap delay and iOS highlight flash */
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent automatic iOS Safari zoom on inputs */
+input,
+textarea,
+select {
+  font-size: 16px;
 }
 
 /* Subtle organic film/oil grain overlay */
@@ -99,6 +126,115 @@ body {
 .blur-mask-bottom-right {
   -webkit-mask-image: radial-gradient(ellipse 102% 110% at 14% 48%, transparent 34%, rgba(0, 0, 0, 0.64) 66%, #000 94%);
   mask-image: radial-gradient(ellipse 102% 110% at 14% 48%, transparent 34%, rgba(0, 0, 0, 0.64) 66%, #000 94%);
+}
+
+/* ========================================================================== */
+/* Mobile & Tablet Responsive Overrides (320px - 768px + Mobile Landscape)    */
+/* Desktop (>= 769px) remains 100% untouched                                  */
+/* ========================================================================== */
+@media (max-width: 768px) {
+  .peripheral-dof-blur {
+    backdrop-filter: blur(2.5px);
+    -webkit-backdrop-filter: blur(2.5px);
+    -webkit-mask-image:
+      radial-gradient(ellipse 84% 78% at 50% 48%, transparent 62%, rgba(0, 0, 0, 0.45) 84%, #000 100%);
+    mask-image:
+      radial-gradient(ellipse 84% 78% at 50% 48%, transparent 62%, rgba(0, 0, 0, 0.45) 84%, #000 100%);
+  }
+
+  .peripheral-corner-haze {
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+
+  /* Guarantee 44x44px touch targets on interactive mobile buttons */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Hero center painting proportions for mobile portrait */
+  .hero-center-frame {
+    top: 10.5dvh !important;
+    height: 54dvh !important;
+    width: 90vw !important;
+    min-width: 0 !important;
+  }
+
+  /* Crystal HUD clean stacked anchors on mobile */
+  .crystal-label-egypt,
+  .crystal-label-persia {
+    left: 5vw !important;
+    top: 10.5dvh !important;
+    right: auto !important;
+  }
+
+  .crystal-cta-egypt,
+  .crystal-cta-persia {
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(10.5dvh, 72px) !important;
+    transform: translateX(-50%);
+  }
+
+  .crystal-subtitle {
+    left: 50% !important;
+    bottom: max(3.6dvh, 18px) !important;
+    transform: translateX(-50%);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Modal & drawer safe bounds */
+  .mobile-modal-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-center-frame {
+    top: 11dvh !important;
+    height: 50dvh !important;
+    width: 92vw !important;
+  }
+
+  .crystal-label-egypt,
+  .crystal-label-persia {
+    top: 9.8dvh !important;
+  }
+}
+
+/* Mobile landscape (short height, e.g., 667x375, 844x390) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero-center-frame {
+    top: 9dvh !important;
+    height: 66dvh !important;
+    width: 56vw !important;
+    min-width: 0 !important;
+  }
+
+  .crystal-label-egypt,
+  .crystal-label-persia {
+    left: 4vw !important;
+    top: 16dvh !important;
+    transform: none !important;
+  }
+
+  .crystal-cta-egypt,
+  .crystal-cta-persia {
+    left: auto !important;
+    right: 4.5vw !important;
+    bottom: 14dvh !important;
+    transform: none !important;
+  }
+
+  .crystal-subtitle {
+    left: 4vw !important;
+    bottom: 6dvh !important;
+    transform: none !important;
+    text-align: left;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -808,9 +808,26 @@ export default function LostEmpiresWebGL({
 
     const computeLayout = (w: number, h: number) => {
       const aspect = w / Math.max(h, 1);
-      const figScale = aspect < 1.15 ? 0.86 : aspect < 1.45 ? 0.96 : 1.0;
-      const scalePx = Math.max(24, Math.min(46, (h / 900) * 37.5));
-      return { figScale, scalePx };
+      const isShortLandscape = h < 500 && aspect > 1.25;
+      // Preserve desktop (>= 1.15 aspect) 100% unchanged; gracefully fit narrow portrait mobile screens!
+      const narrowFit = aspect < 1.15 ? THREE.MathUtils.clamp(aspect / 1.08, 0.56, 0.94) : 1.0;
+      const figScale = isShortLandscape
+        ? 0.84
+        : aspect < 1.15
+          ? THREE.MathUtils.clamp(0.68 + aspect * 0.2, 0.76, 0.90)
+          : aspect < 1.45
+            ? 0.96
+            : 1.0;
+      const monumentScale = isShortLandscape
+        ? 0.82
+        : aspect < 1.15
+          ? narrowFit * 0.96
+          : figScale * 1.06;
+      const crystalScale = isShortLandscape ? 0.78 : aspect < 1.15 ? narrowFit * 0.92 : 1.0;
+      const gatewayScale = isShortLandscape ? 0.84 : aspect < 1.15 ? narrowFit * 0.94 : 1.0;
+      const platformScale = isShortLandscape ? 0.82 : aspect < 1.15 ? narrowFit * 0.96 : 1.0;
+      const scalePx = Math.max(20, Math.min(46, (Math.min(h, w * 1.15) / 900) * 37.5));
+      return { figScale, monumentScale, crystalScale, gatewayScale, platformScale, scalePx };
     };
     const initLayout = computeLayout(width, height);
 
@@ -908,6 +925,7 @@ export default function LostEmpiresWebGL({
     const egyptGroup = new THREE.Group();
     egyptGroup.add(egyptCrystalMesh, egyptCausticMesh);
     egyptGroup.position.set(0, -4.5, -1.5);
+    egyptGroup.scale.setScalar(initLayout.crystalScale);
     egyptGroup.visible = false;
     scene.add(egyptGroup);
 
@@ -953,6 +971,7 @@ export default function LostEmpiresWebGL({
     const persiaGroup = new THREE.Group();
     persiaGroup.add(persiaCrystalMesh, persiaCausticMesh);
     persiaGroup.position.set(0, -4.5, -1.5);
+    persiaGroup.scale.setScalar(initLayout.crystalScale);
     persiaGroup.visible = false;
     scene.add(persiaGroup);
 
@@ -1006,11 +1025,13 @@ export default function LostEmpiresWebGL({
     const gatewayRig = buildAncientGatewayRig();
     gatewayRig.group.visible = false;
     gatewayRig.group.position.set(0, 0, -14);
+    gatewayRig.group.scale.setScalar(initLayout.gatewayScale);
     scene.add(gatewayRig.group);
 
     const platformRig = buildMonumentPlatformRig();
     platformRig.group.visible = false;
     platformRig.group.position.set(0, -3.2, -0.15);
+    platformRig.group.scale.setScalar(initLayout.platformScale);
     scene.add(platformRig.group);
 
     // ------------------------------------------------------------------------
@@ -1287,7 +1308,7 @@ export default function LostEmpiresWebGL({
         }
 
         platformRig.group.position.set(0, -3.2, -0.15);
-        tl.to(platformRig.group.position, { y: -1.04, duration: 1.35, ease: "power3.out" }, 0.35);
+        tl.to(platformRig.group.position, { y: -1.04 * curLayout.platformScale, duration: 1.35, ease: "power3.out" }, 0.35);
         tl.to(
           simState,
           {
@@ -1295,7 +1316,7 @@ export default function LostEmpiresWebGL({
             vortex: 0,
             monumentMode: 1.0,
             camZ: 5.5,
-            particleScale: curLayout.figScale * 1.06,
+            particleScale: curLayout.monumentScale,
             particleY: 0.1,
             duration: 1.35,
             ease: "power3.out",
@@ -1365,11 +1386,11 @@ export default function LostEmpiresWebGL({
       }
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const updatePointerFromClient = (clientX: number, clientY: number) => {
       const rect = container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
       pointerNdc.set(nx, ny);
       parallaxTarget.set(nx, ny);
       lastPointerMoveMs = performance.now();
@@ -1414,10 +1435,34 @@ export default function LostEmpiresWebGL({
       }
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      updatePointerFromClient(e.clientX, e.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) updatePointerFromClient(t.clientX, t.clientY);
+    };
+
+    let downClient: { x: number; y: number } | null = null;
     const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement)?.closest("button, a, aside")) {
+        downClient = null;
+        return;
+      }
+      downClient = { x: e.clientX, y: e.clientY };
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
       const st = stageRef.current;
-      if ((st !== "egypt" && st !== "persia") || detailWorldRef.current) return;
-      // Ignore clicks on buttons/HUD
+      if (!downClient || (st !== "egypt" && st !== "persia") || detailWorldRef.current) {
+        downClient = null;
+        return;
+      }
+      const moved = Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y);
+      downClient = null;
+      // Only treat as intentional tap/click if finger did not swipe across screen
+      if (moved > 14) return;
       if ((e.target as HTMLElement)?.closest("button, a, aside")) return;
       const rect = container.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1440,8 +1485,11 @@ export default function LostEmpiresWebGL({
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
     window.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("touchend", onPointerLeave, { passive: true });
 
     const onResize = () => {
       width = container.clientWidth || window.innerWidth;
@@ -1454,8 +1502,15 @@ export default function LostEmpiresWebGL({
       const nextLayout = computeLayout(width, height);
       simState.particleScale =
         stageRef.current === "monuments"
-          ? nextLayout.figScale * 1.06
+          ? nextLayout.monumentScale
           : nextLayout.figScale;
+      egyptGroup.scale.setScalar(nextLayout.crystalScale);
+      persiaGroup.scale.setScalar(nextLayout.crystalScale);
+      gatewayRig.group.scale.setScalar(nextLayout.gatewayScale);
+      platformRig.group.scale.setScalar(nextLayout.platformScale);
+      if (stageRef.current === "monuments") {
+        platformRig.group.position.y = -1.04 * nextLayout.platformScale;
+      }
       coreMat.uniforms.uPixelRatio.value = nextDpr;
       coreMat.uniforms.uScalePx.value = nextLayout.scalePx;
       mistMat.uniforms.uPixelRatio.value = nextDpr;
@@ -1732,8 +1787,11 @@ export default function LostEmpiresWebGL({
       activeTl.current?.kill();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("touchend", onPointerLeave);
 
       rtPosA.dispose();
       rtPosB.dispose();

@@ -145,12 +145,15 @@ export default function CrystalHudOverlay({
 
       {/* Top-Left World Label ("WORLD 01 / 02  EGYPT" or "WORLD 02 / 02  PERSIA") */}
       <div
-        className="absolute left-[19.5%] top-[14.5%] max-md:left-[6vw] max-md:top-[11vh]"
-        style={isEgypt ? undefined : { left: "20.2%", top: "13.2%" }}
+        className={`absolute ${
+          isEgypt
+            ? "crystal-label-egypt left-[19.5%] top-[14.5%]"
+            : "crystal-label-persia left-[20.2%] top-[13.2%]"
+        }`}
       >
         <div className="overflow-hidden">
           <p
-            className="crystal-mask-reveal text-[clamp(0.66rem,0.82vw,0.8rem)] uppercase tracking-[0.26em] text-[#dfd1b7]/78"
+            className="crystal-mask-reveal text-[clamp(0.72rem,0.82vw,0.8rem)] uppercase tracking-[0.26em] text-[#dfd1b7]/82"
             style={{ fontFamily: "var(--font-oswald), sans-serif" }}
           >
             {isEgypt ? "WORLD\u00A0\u00A001 / 02" : "WORLD\u00A0\u00A002 / 02"}
@@ -158,7 +161,7 @@ export default function CrystalHudOverlay({
         </div>
         <div className="mt-1 overflow-hidden">
           <h2
-            className="crystal-mask-reveal hud-text-shadow text-[clamp(1.6rem,2.35vw,2.4rem)] font-light uppercase tracking-[0.22em] text-[#f4ead8]/96"
+            className="crystal-mask-reveal hud-text-shadow text-[clamp(1.65rem,2.35vw,2.4rem)] font-light uppercase tracking-[0.22em] text-[#f4ead8]/96"
             style={{ fontFamily: "var(--font-oswald), sans-serif" }}
           >
             {isEgypt ? "EGYPT" : "PERSIA"}
@@ -166,10 +169,13 @@ export default function CrystalHudOverlay({
         </div>
       </div>
 
-      {/* Bottom-Right Magnetic Enter World CTA */}
+      {/* Bottom-Right Magnetic Enter World CTA (touch-friendly 44x44px pill on mobile) */}
       <div
-        className="pointer-events-auto absolute right-[15.2%] bottom-[21.5%] max-md:right-[6vw] max-md:bottom-[12vh]"
-        style={isEgypt ? undefined : { right: "14.5%", bottom: "18.8%" }}
+        className={`pointer-events-auto absolute ${
+          isEgypt
+            ? "crystal-cta-egypt right-[15.2%] bottom-[21.5%]"
+            : "crystal-cta-persia right-[14.5%] bottom-[18.8%]"
+        }`}
       >
         <div className="overflow-hidden p-1">
           <button
@@ -178,7 +184,7 @@ export default function CrystalHudOverlay({
             onMouseEnter={() => museumAudio.playHoverTick()}
             onMouseMove={handleMagneticMove}
             onMouseLeave={handleMagneticLeave}
-            className="crystal-mask-reveal hud-text-shadow group relative flex cursor-pointer items-center gap-2.5 pb-1.5 text-[clamp(1.15rem,1.65vw,1.68rem)] italic tracking-[0.02em] text-[#f4ead8]/95 transition-colors duration-400 hover:text-[#fff9ec]"
+            className="crystal-mask-reveal touch-target hud-text-shadow group relative flex cursor-pointer items-center justify-center gap-2.5 pb-1.5 text-[clamp(1.1rem,1.65vw,1.68rem)] italic tracking-[0.02em] text-[#f4ead8]/95 transition-colors duration-400 hover:text-[#fff9ec] active:scale-[0.97] active:text-[#fff9ec] max-md:rounded-full max-md:border max-md:border-[#e6d0a6]/35 max-md:bg-[#160f0a]/65 max-md:px-6 max-md:py-2.5 max-md:backdrop-blur-sm"
             style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
           >
             <span>Enter world</span>
@@ -187,14 +193,14 @@ export default function CrystalHudOverlay({
             </span>
             <span
               aria-hidden="true"
-              className="absolute bottom-0 left-0 h-[1px] w-full origin-left bg-[#ebd9b8]/65 transition-all duration-500 group-hover:bg-[#fff0cf]"
+              className="absolute bottom-0 left-0 h-[1px] w-full origin-left bg-[#ebd9b8]/65 transition-all duration-500 group-hover:bg-[#fff0cf] max-md:hidden"
             />
           </button>
         </div>
       </div>
 
       {/* Bottom-Left poetic subtitle ("The Giza Plateau" / "The Gate of All Nations") */}
-      <div className="absolute bottom-[5.8%] left-[4.2%] overflow-hidden">
+      <div className="crystal-subtitle absolute bottom-[5.8%] left-[4.2%] overflow-hidden">
         <p
           className="crystal-mask-reveal hud-text-shadow text-[clamp(1rem,1.35vw,1.35rem)] italic tracking-[0.02em] text-[#efe5d3]/88"
           style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}
